@@ -6,7 +6,7 @@
 ![Statsmodels](https://img.shields.io/badge/Statsmodels-Econometrics-blueviolet)
 ![Status](https://img.shields.io/badge/Validation-Strict%20Walk--Forward%20OOS-success)
 
-An end-to-end, leak-free quantitative research pipeline that post-processes **NOAA GEFS** ensemble temperature forecasts against **ERA5** ground-truth reanalysis (**2021–2025**) to generate CRPS-calibrated **Population-Weighted Degree Day (`PWHDD` / `PWCDD`)** distributions, audits tail risk and synthetic weather derivative pricing (**Bachelier Calls & Linear Swaps**), and translates 7-day weather forecasts directly into **EIA Lower 48 weekly working gas storage** changes (in **Bcf**).
+An end-to-end, leak-free quantitative research pipeline that post-processes **NOAA GEFS** ensemble temperature forecasts against **ERA5** ground-truth reanalysis (**2021–2025**) to generate CRPS-calibrated **Population-Weighted Degree Day (`PWHDD` / `PWCDD`)** distributions, audits tail risk and synthetic weather derivative pricing (**Linear Swaps, Vanilla Bachelier Calls & Digital Calls**), and translates 7-day weather forecasts directly into **EIA Lower 48 weekly working gas storage** changes (in **Bcf**).
 
 ---
 
@@ -68,7 +68,7 @@ NOAA GEFS (00Z Runs, D+1..D+7) + ERA5 Reanalysis (2021–2025)
         ├──▶ [Phase 3] Weather Derivatives Valuation & Tail Risk Audit
         │        • Digital & Vanilla Bachelier Calls at historical P75 / P85 / P90 strikes
         │        • 95% VaR, Expected Shortfall, Pinball Loss & Top-5% extreme shock audit
-        │        • Economic Value Backtest vs GEFS_Raw (Fixed vs SNR sizing, BE Half-Spread)
+        │        • Economic Value Backtest vs GEFS_Raw (Swaps, Vanilla & Digital P85 Calls; Fixed vs SNR)
         │
         └──▶ [Phase 4] Fundamental Bridge to EIA Lower 48 Weekly Storage (Bcf)
                  • Weekly aggregation (Friday W-7 run → 206 Train wks / 51 OOS Test wks)
@@ -79,25 +79,34 @@ NOAA GEFS (00Z Runs, D+1..D+7) + ERA5 Reanalysis (2021–2025)
 
 ### Core Mathematical Formulations
 
-1. **Probabilistic Post-Processing (Phase 2):**
-   Predictive distributions are modeled as $\mathcal{N}(\hat{\mu}_{t,h}, \hat{\sigma}_{t,h}^2)$ for each lead horizon $h \in \{1,\dots,7\}$.
-   * **`EMOS_WF_21_24`** fits affine location and scale parameters by direct **CRPS minimization** via `SciPy` (`L-BFGS-B`).
-   * **`LGBM_Ann_21_24` / `LGBM_Seas_21_24`** learn non-linear mean bias corrections via LightGBM and calibrate predictive standard deviations $\hat{\sigma}$ either annually (`Ann`) or conditionally by season (`Seas`).
+#### 1. Probabilistic Post-Processing (Phase 2)
 
-2. **Bachelier Weather Call Valuation (Phase 3):**
-   Under $\mathcal{N}(\hat{\mu}, \hat{\sigma}^2)$, the fair value of a degree-day Call with strike $K$ is:
-   $$C(\hat{\mu}, \hat{\sigma}; K) = (\hat{\mu} - K)\,\Phi(d) + \hat{\sigma}\,\phi(d), \qquad d = \frac{\hat{\mu} - K}{\hat{\sigma}}$$
-   where $\Phi(\cdot)$ and $\phi(\cdot)$ denote the standard normal CDF and PDF, and $\Delta = \Phi(d)$ gives the digital exceedance probability.
+Predictive distributions are modeled as $\mathcal{N}(\hat{\mu}_{t,h}, \hat{\sigma}_{t,h}^2)$ for each lead horizon $h \in \{1,\dots,7\}$.
+* **`EMOS_WF_21_24`** fits affine location and scale parameters by direct **CRPS minimization** via `SciPy` (`L-BFGS-B`).
+* **`LGBM_Ann_21_24` / `LGBM_Seas_21_24`** learn non-linear mean bias corrections via LightGBM and calibrate predictive standard deviations $\hat{\sigma}$ either annually (`Ann`) or conditionally by season (`Seas`).
+
+#### 2. Bachelier Vanilla & Digital Call Valuation (Phase 3)
+
+Under $\mathcal{N}(\hat{\mu}, \hat{\sigma}^2)$, the fair values of a Vanilla degree-day Call $C$ and a Digital Call $D$ (paying `$1` if $Y > K$) at strike $K$ are:
+
+```math
+C(\hat{\mu}, \hat{\sigma}; K) = (\hat{\mu} - K)\,\Phi(d) + \hat{\sigma}\,\phi(d), \qquad D(\hat{\mu}, \hat{\sigma}; K) = \Phi(d), \qquad d = \frac{\hat{\mu} - K}{\hat{\sigma}}
+```
+
+where $\Phi(\cdot)$ and $\phi(\cdot)$ denote the standard normal CDF and PDF, and $\Delta = \Phi(d) = p$ gives the digital exceedance probability.
 
 #### 3. Signal-to-Noise Ratio (SNR) Position Sizing (Phase 3)
 
 To isolate the risk-management value of calibrated uncertainty $\hat{\sigma}$ relative to naive fixed sizing ($w = \pm 1$), positions scale linearly with risk-adjusted conviction:
 
-$$
-w = \text{clip}\left(\frac{\text{FV}_{\text{model}} - \text{Price}_{\text{market}}}{\sigma_{\text{scale}}},\; -2.5,\; 2.5\right)
-$$
+```math
+w = \mathrm{clip}\left(\frac{\mathrm{FV}_{\mathrm{model}} - \mathrm{Price}_{\mathrm{market}}}{\sigma_{\mathrm{scale}}},\; -2.5,\; 2.5\right)
+```
 
-with `vol_scale` $= \hat{\sigma}$ for linear swaps and `vol_scale` $= \Delta \cdot \hat{\sigma}$ for P85 calls.
+where $\sigma_{\mathrm{scale}}$ matches each payoff's local volatility:
+* **Linear Swap:** $\sigma_{\mathrm{scale}} = \hat{\sigma}$
+* **Vanilla `P85` Call:** $\sigma_{\mathrm{scale}} = \max(\Delta \cdot \hat{\sigma},\; 0.15)$
+* **Digital `P85` Call:** $\sigma_{\mathrm{scale}} = \max(\sqrt{p(1 - p)},\; 0.05)$ *(exact Bernoulli payoff standard deviation, floored to prevent tail blow-up)*
 
 #### 4. Physical EIA Weekly Storage Model — `M2_Pruned` (Phase 4)
 
@@ -106,6 +115,7 @@ Selected after out-of-sample A/B testing across linear, seasonal-interaction, fu
 ```math
 \Delta \mathrm{Stock}_w = \beta_0 + \beta_{\mathrm{HDD}}\,\mathrm{PWHDD}_w + \beta_{\mathrm{CDD}}\,\mathrm{PWCDD}_w + \gamma_{\mathrm{HDD}}\,\frac{\mathrm{PWHDD}_w^2}{100} + \sum_{k=1}^{2}\left(a_k \sin \omega_k t + b_k \cos \omega_k t\right) + \beta_{\mathrm{lvl}}\,\mathrm{Stock}_{w-2}^{\mathrm{Tcf}} + \varepsilon_w
 ```
+
 ---
 
 ## 4. Empirical Results (Out-of-Sample Test 2025)
@@ -149,17 +159,24 @@ Independent of any pricing proxy, the 95% VaR / Expected Shortfall audit evaluat
 
 ### 4.3 Economic Value Benchmark & SNR Position Sizing
 
-Benchmarking calibrated models against a synthetic `GEFS_Raw` market proxy demonstrates how volatility-scaled **SNR sizing** neutralizes noisy low-edge trades and throttles risk during high-uncertainty regimes (`D+6`/`D+7` or volatile weather patterns):
+Benchmarking calibrated models against a synthetic `GEFS_Raw` market proxy across **Linear Swaps**, **Vanilla `P85` Calls**, and **Digital `P85` Calls** demonstrates how volatility-scaled **SNR sizing** neutralizes noisy low-edge trades and throttles risk during high-uncertainty regimes (`D+6`/`D+7` or volatile weather patterns):
 
 | Instrument & Season (`LGBM_Seas_21_24`) | Sizing | Seasonal Sharpe | Max Drawdown | Break-Even Half-Spread |
 | :--- | :--- | :---: | :---: | :---: |
 | **Winter Linear Swap (`PWHDD`)** | Fixed ($w = \pm 1$) | 5.59 | -15.92 | 0.88 HDD |
 | **Winter Linear Swap (`PWHDD`)** | **SNR** ($\frac{\text{edge}}{\hat{\sigma}}$) | **7.70** | **-5.13** *(3.1x lower)* | **1.07 HDD** |
-| **Winter `P85` Call (`PWHDD`)** | Fixed ($w = \pm 1$) | 2.57 | -4.15 | 0.18 HDD |
-| **Winter `P85` Call (`PWHDD`)** | **SNR** ($\frac{\text{edge}}{\Delta\hat{\sigma}}$) | **3.46** | **-0.77** *(5.4x lower)* | **0.61 HDD** |
-| **Summer `P85` Call (`PWCDD`)** | **SNR** ($\frac{\text{edge}}{\Delta\hat{\sigma}}$) | **6.73** | **-7.98** *(vs -10.14 EMOS)* | **1.25 CDD** |
+| **Winter Vanilla `P85` Call (`PWHDD`)** | Fixed ($w = \pm 1$) | 2.57 | -4.15 | 0.18 HDD |
+| **Winter Vanilla `P85` Call (`PWHDD`)** | **SNR** ($\frac{\text{edge}}{\Delta\hat{\sigma}}$) | **3.46** | **-0.77** *(5.4x lower)* | **0.61 HDD** |
+| **Winter Digital `P85` Call (`PWHDD`)** | Fixed ($w = \pm 1$) | 1.28 | -0.830 | 0.018 *(1.8% prob)* |
+| **Winter Digital `P85` Call (`PWHDD`)** | **SNR** ($\frac{\text{edge}}{\sqrt{p(1-p)}}$) | **1.76** | **-0.167** *(5.0x lower)* | **0.104** *(10.4% prob)* |
+| **Summer Vanilla `P85` Call (`PWCDD`)** | **SNR** ($\frac{\text{edge}}{\Delta\hat{\sigma}}$) | **6.73** | **-7.98** *(vs -10.14 EMOS)* | **1.25 CDD** |
+| **Summer Digital `P85` Call (`PWCDD`)** | Fixed ($w = \pm 1$) | 4.27 | -0.455 | 0.077 *(7.7% prob)* |
+| **Summer Digital `P85` Call (`PWCDD`)** | **SNR** ($\frac{\text{edge}}{\sqrt{p(1-p)}}$) | **4.42** | **-0.427** | **0.232** *(23.2% prob)* |
 
-![Fixed vs SNR Economic Value PnL](figures/phase4_economic_value_pnl.png)
+* **Binary Payoff Resilience (Digital `P85` Calls):** Because digital options have discontinuous 0/1 payoffs (infinite gamma at the strike), fixed sizing suffers severe whipsaws in Winter (`Max DD = -0.785` to `-0.909` per `$1` notional). Scaling by exact Bernoulli volatility $\sqrt{p(1-p)}$ slashes Winter drawdown by **4.2x–5.6x** and boosts Break-Even Half-Spread by **~6x** across all calibrated models, with **`LGBM_Ann_21_24`** leading Winter Digital performance (**`1.82`** Sharpe, **`11.6%`** BE half-spread) ahead of `LGBM_Seas_21_24` (**`1.76`**) and `EMOS_WF_21_24` (**`1.63`**).
+* **Summer Bias Monetization:** Raw GEFS's summer warm bias systematically overprices `P85` heat exceedance probabilities; SNR sizing triples Summer Digital Break-Even Half-Spreads (**`7.7% → 23.2%–23.5%`** of notional), with `EMOS_WF_21_24` (**`4.44`** Sharpe) and `LGBM_Seas_21_24` (**`4.42`** Sharpe) performing virtually identically.
+
+![Fixed vs SNR Economic Value PnL (Swaps, Vanilla & Digital P85 Calls)](figures/phase4_economic_value_pnl.png)
 
 ---
 
@@ -214,7 +231,7 @@ Isolating pure weather forecast error removes exogenous 2025 supply/demand shift
 No single post-processing model dominates every metric—each serves a distinct role on an energy trading or risk desk:
 
 * **`EMOS_WF_21_24`** excels at **linear winter mean forecasting**, delivering the lowest winter storage MAE/RMSE (**13.44 / 19.38 Bcf**, **+25.3%** MAE skill) and strongest winter `P90` Brier Skill Score (**+17.8%**).
-* **`LGBM_Seas_21_24`** is the strongest **tail-risk & summer engine**, achieving calibrated winter 95% VaR (**5.93%** vs **5.0%** target), the lowest winter option pricing bias, superior summer `P85` call risk-adjusted returns (**6.73** Sharpe), and a **-55.2%** reduction in summer weather-driven storage RMSE (**5.69 Bcf**).
+* **`LGBM_Seas_21_24` & `LGBM_Ann_21_24`** lead on **tail-risk, non-linear option payoffs & summer regimes**—delivering calibrated winter 95% VaR (**5.93%** vs **5.0%** target), the lowest winter option pricing bias, superior risk-adjusted returns on Winter Digital `P85` Calls (**1.82** / **1.76** vs **1.63** EMOS) and Summer Vanilla `P85` Calls (**6.73** Sharpe), and a **-55.2%** reduction in summer weather-driven storage RMSE (**5.69 Bcf**).
 
 ---
 
@@ -233,7 +250,7 @@ No single post-processing model dominates every metric—each serves a distinct 
 ├── notebooks/
 │   └── weather_to_gas_pipeline.ipynb     # End-to-end research pipeline (Phases 1–4)
 ├── figures/
-│   ├── phase4_economic_value_pnl.png     # Fixed vs SNR cumulative PnL (Swaps & P85 Calls)
+│   ├── phase4_economic_value_pnl.png     # Fixed vs SNR cumulative PnL (Swaps, Vanilla & Digital P85 Calls)
 │   ├── phase4_eia_background_balance.png # Causal 8w lag-2 Background Balance diagnostic
 │   └── phase4_eia_storage_m2_pruned.png  # Realized 2025 EIA ΔStock vs M0 & M2_Pruned
 ├── requirements.txt
@@ -243,8 +260,8 @@ No single post-processing model dominates every metric—each serves a distinct 
 ### Quickstart
 
 ```bash
-git clone [https://github.com/](https://github.com/)<bryandjoufack>/<us-gas-weather-postprocessing>.git
-cd <us-gas-weather-postprocessing>
+git clone https://github.com/bryandjoufack/us-gas-weather-postprocessing.git
+cd us-gas-weather-postprocessing
 pip install -r requirements.txt
 jupyter lab notebooks/weather_to_gas_pipeline.ipynb
 ```

@@ -103,9 +103,9 @@ with `vol_scale` $= \hat{\sigma}$ for linear swaps and `vol_scale` $= \Delta \cd
 
 Selected after out-of-sample A/B testing across linear, seasonal-interaction, full quadratic, and Ridge specifications:
 
-$$
-\Delta \mathrm{Stock}_w = \beta_0 + \beta_{\mathrm{HDD}} \mathrm{PWHDD}_w + \beta_{\mathrm{CDD}} \mathrm{PWCDD}_w + \gamma_{\mathrm{HDD}} \frac{\mathrm{PWHDD}_w^2}{100} + \sum_{k=1}^{2} (a_k \sin \omega_k t + b_k \cos \omega_k t) + \beta_{\mathrm{lvl}} \mathrm{Stock}_{w-2}^{\mathrm{Tcf}} + \varepsilon_w
-$$
+```math
+\Delta \mathrm{Stock}_w = \beta_0 + \beta_{\mathrm{HDD}}\,\mathrm{PWHDD}_w + \beta_{\mathrm{CDD}}\,\mathrm{PWCDD}_w + \gamma_{\mathrm{HDD}}\,\frac{\mathrm{PWHDD}_w^2}{100} + \sum_{k=1}^{2}\left(a_k \sin \omega_k t + b_k \cos \omega_k t\right) + \beta_{\mathrm{lvl}}\,\mathrm{Stock}_{w-2}^{\mathrm{Tcf}} + \varepsilon_w
+```
 ---
 
 ## 4. Empirical Results (Out-of-Sample Test 2025)
@@ -154,10 +154,10 @@ Benchmarking calibrated models against a synthetic `GEFS_Raw` market proxy demon
 | Instrument & Season (`LGBM_Seas_21_24`) | Sizing | Seasonal Sharpe | Max Drawdown | Break-Even Half-Spread |
 | :--- | :--- | :---: | :---: | :---: |
 | **Winter Linear Swap (`PWHDD`)** | Fixed ($w = \pm 1$) | 5.59 | -15.92 | 0.88 HDD |
-| **Winter Linear Swap (`PWHDD`)** | **SNR** ($\text{edge}/\hat{\sigma}$) | **7.70** | **-5.13** *(3.1x lower)* | **1.07 HDD** |
+| **Winter Linear Swap (`PWHDD`)** | **SNR** ($\frac{\text{edge}}{\hat{\sigma}}$) | **7.70** | **-5.13** *(3.1x lower)* | **1.07 HDD** |
 | **Winter `P85` Call (`PWHDD`)** | Fixed ($w = \pm 1$) | 2.57 | -4.15 | 0.18 HDD |
-| **Winter `P85` Call (`PWHDD`)** | **SNR** ($\text{edge}/(\Delta\hat{\sigma})$) | **3.46** | **-0.77** *(5.4x lower)* | **0.61 HDD** |
-| **Summer `P85` Call (`PWCDD`)** | **SNR** ($\text{edge}/(\Delta\hat{\sigma})$) | **6.73** | **-7.98** *(vs -10.14 EMOS)* | **1.25 CDD** |
+| **Winter `P85` Call (`PWHDD`)** | **SNR** ($\frac{\text{edge}}{\Delta\hat{\sigma}}$) | **3.46** | **-0.77** *(5.4x lower)* | **0.61 HDD** |
+| **Summer `P85` Call (`PWCDD`)** | **SNR** ($\frac{\text{edge}}{\Delta\hat{\sigma}}$) | **6.73** | **-7.98** *(vs -10.14 EMOS)* | **1.25 CDD** |
 
 ![Fixed vs SNR Economic Value PnL](figures/phase4_economic_value_pnl.png)
 

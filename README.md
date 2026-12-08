@@ -89,21 +89,23 @@ NOAA GEFS (00Z Runs, D+1..D+7) + ERA5 Reanalysis (2021–2025)
    $$C(\hat{\mu}, \hat{\sigma}; K) = (\hat{\mu} - K)\,\Phi(d) + \hat{\sigma}\,\phi(d), \qquad d = \frac{\hat{\mu} - K}{\hat{\sigma}}$$
    where $\Phi(\cdot)$ and $\phi(\cdot)$ denote the standard normal CDF and PDF, and $\Delta = \Phi(d)$ gives the digital exceedance probability.
 
-3. **Signal-to-Noise Ratio (SNR) Position Sizing (Phase 3):**
-   To isolate the risk-management value of calibrated uncertainty $\hat{\sigma}$ relative to naive fixed sizing ($w = \pm 1$), positions scale linearly with risk-adjusted conviction:
+#### 3. Signal-to-Noise Ratio (SNR) Position Sizing (Phase 3)
 
-   ```math
-   w = \text{clip}\left(\frac{\text{FV}_{\text{model}} - \text{Price}_{\text{market}}}{\text{vol\_scale}},\; -2.5,\; 2.5\right)
-   ```
+To isolate the risk-management value of calibrated uncertainty $\hat{\sigma}$ relative to naive fixed sizing ($w = \pm 1$), positions scale linearly with risk-adjusted conviction:
 
-   with $\text{vol\_scale} = \hat{\sigma}$ for linear swaps and $\text{vol\_scale} = \Delta \cdot \hat{\sigma}$ for P85 calls.
+$$
+w = \text{clip}\left(\frac{\text{FV}_{\text{model}} - \text{Price}_{\text{market}}}{\sigma_{\text{scale}}},\; -2.5,\; 2.5\right)
+$$
 
-4. **Physical EIA Weekly Storage Model — `M2_Pruned` (Phase 4):**
-   Selected after out-of-sample A/B testing across linear, seasonal-interaction, full quadratic, and Ridge specifications:
+with `vol_scale` $= \hat{\sigma}$ for linear swaps and `vol_scale` $= \Delta \cdot \hat{\sigma}$ for P85 calls.
 
-   ```math
-   \Delta\text{Stock}_w = \beta_0 + \beta_{\text{HDD}}\,\text{PWHDD}_w + \beta_{\text{CDD}}\,\text{PWCDD}_w + \gamma_{\text{HDD}}\,\frac{\text{PWHDD}_w^2}{100} + \sum_{k=1}^{2}\left(a_k\sin\omega_k t + b_k\cos\omega_k t\right) + \beta_{\text{lvl}}\,\text{Stock}_{w-2}^{\text{Tcf}} + \varepsilon_w
-   ```
+#### 4. Physical EIA Weekly Storage Model — `M2_Pruned` (Phase 4)
+
+Selected after out-of-sample A/B testing across linear, seasonal-interaction, full quadratic, and Ridge specifications:
+
+$$
+\Delta\text{Stock}_w = \beta_0 + \beta_{\text{HDD}}\,\text{PWHDD}_w + \beta_{\text{CDD}}\,\text{PWCDD}_w + \gamma_{\text{HDD}}\,\frac{\text{PWHDD}_w^2}{100} + \sum_{k=1}^{2}\left(a_k\sin\omega_k t + b_k\cos\omega_k t\right) + \beta_{\text{lvl}}\,\text{Stock}_{w-2}^{\text{Tcf}} + \varepsilon_w
+$$
 ---
 
 ## 4. Empirical Results (Out-of-Sample Test 2025)

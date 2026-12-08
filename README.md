@@ -104,7 +104,7 @@ with `vol_scale` $= \hat{\sigma}$ for linear swaps and `vol_scale` $= \Delta \cd
 Selected after out-of-sample A/B testing across linear, seasonal-interaction, full quadratic, and Ridge specifications:
 
 $$
-\Delta\mathrm{Stock}_w = \beta_0 + \beta_{\mathrm{HDD}}\,\mathrm{PWHDD}_w + \beta_{\mathrm{CDD}}\,\mathrm{PWCDD}_w + \gamma_{\mathrm{HDD}}\,\frac{\mathrm{PWHDD}_w^2}{100} + \sum_{k=1}^{2}\left(a_k\sin\omega_k t + b_k\cos\omega_k t\right) + \beta_{\mathrm{lvl}}\,\mathrm{Stock}_{w-2}^{\mathrm{Tcf}} + \varepsilon_w
+\Delta \mathrm{Stock}_w = \beta_0 + \beta_{\mathrm{HDD}} \mathrm{PWHDD}_w + \beta_{\mathrm{CDD}} \mathrm{PWCDD}_w + \gamma_{\mathrm{HDD}} \frac{\mathrm{PWHDD}_w^2}{100} + \sum_{k=1}^{2} (a_k \sin \omega_k t + b_k \cos \omega_k t) + \beta_{\mathrm{lvl}} \mathrm{Stock}_{w-2}^{\mathrm{Tcf}} + \varepsilon_w
 $$
 ---
 

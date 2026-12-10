@@ -81,7 +81,7 @@ NOAA GEFS (00Z Runs, D+1..D+7) + ERA5 Reanalysis (2021–2025)
 
 #### 1. Probabilistic Post-Processing (Phase 2)
 
-Predictive distributions are modeled as $\mathcal{N}(\hat{\mu}_{t,h}, \hat{\sigma}_{t,h}^2)$ for each lead horizon $h \in \{1,\dots,7\}$.
+Predictive distributions are modeled as $`\mathcal{N}(\hat{\mu}_{t,h}, \hat{\sigma}_{t,h}^2)`$ for each lead horizon $`h \in \{1,\dots,7\}`$.
 * **`EMOS_WF_21_24`** fits affine location and scale parameters by direct **CRPS minimization** via `SciPy` (`L-BFGS-B`).
 * **`LGBM_Ann_21_24` / `LGBM_Seas_21_24`** learn non-linear mean bias corrections via LightGBM and calibrate predictive standard deviations $\hat{\sigma}$ either annually (`Ann`) or conditionally by season (`Seas`).
 

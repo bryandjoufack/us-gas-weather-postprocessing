@@ -38,7 +38,7 @@ An end-to-end, leak-free quantitative research pipeline. It post-processes **NOA
 
 | Fix | Issue in v1 | Correction in v2 |
 | :--- | :--- | :--- |
-| **FIX-0** — Separate outputs | Re-running the notebook overwrote the v1 tables and figures | Raw downloads stay cached in `data/raw` (shared); v2 writes to `data/processed_v2` and `figures_v2` |
+| **FIX-0** — Separate outputs | Re-running the notebook overwrote the v1 tables and figures | Raw downloads stay cached in `data/raw` (shared); v2 writes to `data/processed` and `figures` |
 | **FIX-1** — 00Z only | The archive only holds 00Z runs, but the code and docs still mentioned 12Z | An assertion checks that every GEFS initialisation is a 00Z run |
 | **FIX-2** — Real-time bias memory | The rolling residual features at init $t$ used residuals up to target day $t-1$, which needs ERA5 one day after the fact (ERA5 is published with a lag of about 5 days) | The 14-day and 30-day windows now end on target day $t-6$ (`ROLL_LAG_DAYS = 6`, min. 5 and 10 observations) |
 | **FIX-3** — Embargo | A 31-day CV embargo covered the 30-day memory but not the new lag | Embargo raised to **36 days** (30-day memory + 6-day lag); purge stays at 7 days |
@@ -280,7 +280,7 @@ Calibrated models are benchmarked against a synthetic `GEFS_Raw` market proxy on
 * **Summer Bias Monetisation:** Raw GEFS's summer warm bias systematically overprices `P85` heat exceedance probabilities. SNR sizing triples the summer digital break-even half-spread (**`7.7% → 23.5%–24.1%`** of notional), with `LGBM_Seas_21_24` (**`4.50`** Sharpe) and `EMOS_WF_21_24` (**`4.44`**) close together.
 * **Phase 5 reality check:** daily PnL is strongly autocorrelated ($\rho_1 = 0.46$–$0.76$ for swaps and calls), so HAC $t$-statistics are about **half** the naive seasonal Sharpe. Swaps survive realistic costs; calls survive them only with SNR sizing; winter digitals are borderline even before costs. Against a biased raw-GEFS proxy, all of these are upper bounds.
 
-![Fixed vs SNR Economic Value PnL (Swaps, Vanilla & Digital P85 Calls)](figures_v2/phase4_economic_value_pnl.png)
+![Fixed vs SNR Economic Value PnL (Swaps, Vanilla & Digital P85 Calls)](figures/phase4_economic_value_pnl.png)
 
 ---
 
@@ -341,7 +341,7 @@ Isolating the weather forecast error removes the exogenous 2025 supply/demand sh
 
 *\*The full-year raw GEFS bias looks near zero only because its **+183.6 Bcf** winter bias and **−237.0 Bcf** summer bias cancel over 12 months.*
 
-![EIA Storage Convexity M2_Pruned](figures_v2/phase4_eia_storage_m2_pruned.png)
+![EIA Storage Convexity M2_Pruned](figures/phase4_eia_storage_m2_pruned.png)
 
 ---
 
@@ -370,11 +370,11 @@ Unless stated otherwise, Phase 5 uses the walk-forward models and the forecasts 
 
 | PIT, winter 2025 | PIT, summer 2025 |
 | :---: | :---: |
-| ![PIT winter](figures_v2/phase5_pit_test2025_pwhdd.png) | ![PIT summer](figures_v2/phase5_pit_test2025_pwcdd.png) |
+| ![PIT winter](figures/phase5_pit_test2025_pwhdd.png) | ![PIT summer](figures/phase5_pit_test2025_pwcdd.png) |
 
 | Central-interval coverage | Reliability of `P85` digital probabilities |
 | :---: | :---: |
-| ![Coverage](figures_v2/phase5_interval_coverage_test2025.png) | ![Reliability](figures_v2/phase5_reliability_p85_test2025.png) |
+| ![Coverage](figures/phase5_interval_coverage_test2025.png) | ![Reliability](figures/phase5_reliability_p85_test2025.png) |
 
 ### 5.2 Statistical Significance
 
@@ -422,7 +422,7 @@ Skill of $A$ over $B$ on daily CRPS, 95% moving-block bootstrap CI and Diebold�
 * The fair ensemble CRPS is 1–3% below the Gaussian CRPS for every model, and the **ranking is unchanged**: the Gaussian assumption does not distort the conclusions.
 * The rank-histogram reliability index falls from 0.57 (winter) and 0.98 (summer) for raw GEFS to 0.15–0.29 after calibration.
 
-![Rank histograms](figures_v2/phase5_rank_histograms_test2025.png)
+![Rank histograms](figures/phase5_rank_histograms_test2025.png)
 
 ### 5.5 Sensitivity to the Lag of the Bias Memory
 
@@ -521,7 +521,7 @@ No single post-processing model dominates every metric, and Phase 5 shows that m
 │   ├── processed/                     # v1 intermediate Parquet tables
 │   └── processed_v2/                  # v2 intermediate Parquet tables
 ├── figures/                           # v1 figures
-├── figures_v2/
+├── figures/
 │   ├── phase4_economic_value_pnl.png         # Fixed vs SNR cumulative PnL
 │   ├── phase4_eia_background_balance.png     # Causal 8w lag-2 background balance
 │   ├── phase4_eia_storage_m2_pruned.png      # Realised 2025 EIA ΔStock vs M0 & M2_Pruned
